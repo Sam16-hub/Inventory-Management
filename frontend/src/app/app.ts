@@ -31,6 +31,34 @@ import { AuthApiService } from './auth-api.service';
 type WorkspaceView = 'inventory' | 'categories' | 'movements';
 type ModalView = 'product' | 'category' | 'adjustment' | null;
 
+const PRODUCT_PHOTOS: Record<string, string[]> = {
+  Electronics: [
+    'photo-1587829741301-dc798b83add3',
+    'photo-1496181133206-80ce9b88a853',
+    'photo-1527443224154-c4a3942d3acf',
+    'photo-1527814050087-3793815479db',
+    'photo-1505740420928-5e560c06d30e',
+    'photo-1608043152269-423dbba4e7e1',
+  ],
+  Office: [
+    'photo-1544816155-12df9643f363',
+    'photo-1517842645767-c639042777db',
+    'photo-1583485088034-697b5bc54ccd',
+    'photo-1513364776144-60967b0f800f',
+  ],
+  Furniture: [
+    'photo-1497366754035-f200968a6e72',
+    'photo-1598300056393-4aac492f4344',
+    'photo-1497366216548-37526070297c',
+    'photo-1595428774223-ef52624120d2',
+  ],
+  Supplies: [
+    'photo-1586528116311-ad8dd3c8310d',
+    'photo-1607082349566-187342175e2f',
+    'photo-1616401784845-180882ba9ba8',
+  ],
+};
+
 @Component({
   imports: [
     ReactiveFormsModule,
@@ -71,6 +99,7 @@ export class App {
   protected readonly products = signal<Product[]>([]);
   protected readonly categories = signal<Category[]>([]);
   protected readonly summary = signal<DashboardSummary | null>(null);
+  protected readonly failedProductImages = signal<Set<string>>(new Set());
   protected readonly view = signal<WorkspaceView>('inventory');
   protected readonly modal = signal<ModalView>(null);
   protected readonly editingProduct = signal<Product | null>(null);
@@ -511,6 +540,41 @@ export class App {
       currency: 'USD',
       maximumFractionDigits: 2,
     }).format(Number(value ?? 0));
+  }
+
+  protected productImage(product: Product) {
+    const images = PRODUCT_PHOTOS[product.category.name] ?? PRODUCT_PHOTOS['Electronics'];
+    const name = product.name.toLowerCase();
+    let photoIndex = 0;
+
+    if (product.category.name === 'Electronics') {
+      if (name.includes('keyboard')) photoIndex = 0;
+      else if (name.includes('mouse')) photoIndex = 3;
+      else if (name.includes('monitor') || name.includes('webcam')) photoIndex = 2;
+      else if (name.includes('speaker')) photoIndex = 5;
+      else if (name.includes('headset') || name.includes('earbud')) photoIndex = 4;
+      else photoIndex = 1;
+    } else if (product.category.name === 'Office') {
+      if (name.includes('paper') || name.includes('notebook') || name.includes('file')) photoIndex = 0;
+      else if (name.includes('pen') || name.includes('marker')) photoIndex = 3;
+      else photoIndex = 2;
+    } else if (product.category.name === 'Furniture') {
+      if (name.includes('chair') || name.includes('footrest')) photoIndex = 1;
+      else if (name.includes('desk') || name.includes('table') || name.includes('lamp')) photoIndex = 0;
+      else if (name.includes('cabinet') || name.includes('bookshelf')) photoIndex = 3;
+      else photoIndex = 2;
+    } else if (product.category.name === 'Supplies') {
+      if (name.includes('box') || name.includes('tape') || name.includes('wrap') || name.includes('label')) photoIndex = 0;
+      else if (name.includes('wipe') || name.includes('sanitizer') || name.includes('glove')) photoIndex = 1;
+      else photoIndex = 2;
+    }
+
+    const photoId = images[photoIndex % images.length];
+    return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=120&h=120&q=75`;
+  }
+
+  protected productImageFailed(productId: string) {
+    this.failedProductImages.update((failed) => new Set(failed).add(productId));
   }
 
   private clearMessages() {
