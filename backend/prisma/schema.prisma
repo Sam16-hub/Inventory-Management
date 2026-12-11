@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique @db.VarChar(60)
+  description String?   @db.VarChar(240)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id             String            @id @default(cuid())
+  sku            String            @unique @db.VarChar(40)
+  name           String            @db.VarChar(120)
+  description    String?           @db.VarChar(500)
+  price          Decimal           @db.Decimal(10, 2)
+  stockQuantity  Int               @default(0)
+  minStockLevel  Int               @default(5)
+  categoryId     String
+  category       Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  adjustments    StockAdjustment[]
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  @@index([categoryId])
+  @@index([name])
+}
+
+model StockAdjustment {
+  id             String   @id @default(cuid())
+  productId      String
+  product        Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantityChange Int
+  quantityBefore Int
+  quantityAfter  Int
+  reason         String   @db.VarChar(240)
+  createdAt      DateTime @default(now())
+
+  @@index([productId, createdAt])
+}
