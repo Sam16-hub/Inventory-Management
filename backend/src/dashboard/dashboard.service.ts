@@ -21,7 +21,7 @@ export class DashboardService {
         this.prisma.stockAdjustment.findMany({
           include: { product: { select: { id: true, name: true, sku: true } } },
           orderBy: { createdAt: 'desc' },
-          take: 5,
+          take: 100,
         }),
       ]);
 

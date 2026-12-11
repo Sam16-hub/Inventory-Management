@@ -165,6 +165,13 @@ export class App {
     this.clearMessages();
   }
 
+  protected viewCategoryProducts(category: Category) {
+    this.search.set('');
+    this.categoryFilter.set(category.id);
+    this.stockFilter.set('all');
+    this.setView('inventory');
+  }
+
   protected openProduct(product?: Product) {
     this.editingProduct.set(product ?? null);
     this.productForm.reset({

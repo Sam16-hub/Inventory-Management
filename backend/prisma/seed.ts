@@ -140,6 +140,29 @@ async function main() {
   );
 
   await prisma.product.createMany({ data: bulkProducts, skipDuplicates: true });
+
+  const seededProducts = await prisma.product.findMany({
+    where: { sku: { in: bulkProducts.map(({ sku }) => sku) } },
+    select: { id: true, sku: true, stockQuantity: true },
+  });
+  const initialStockBySku = new Map(
+    bulkProducts.map(({ sku, stockQuantity }) => [sku, stockQuantity] as const),
+  );
+
+  await prisma.stockAdjustment.createMany({
+    data: seededProducts.map((product) => {
+      const initialStock = initialStockBySku.get(product.sku) ?? product.stockQuantity;
+      return {
+        id: `seed-opening-${product.sku.toLowerCase()}`,
+        productId: product.id,
+        quantityChange: initialStock,
+        quantityBefore: 0,
+        quantityAfter: initialStock,
+        reason: 'Opening balance from seeded inventory',
+      };
+    }),
+    skipDuplicates: true,
+  });
 }
 
 main()
