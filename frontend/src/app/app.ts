@@ -39,6 +39,7 @@ const PRODUCT_PHOTOS: Record<string, string[]> = {
     'photo-1527814050087-3793815479db',
     'photo-1505740420928-5e560c06d30e',
     'photo-1608043152269-423dbba4e7e1',
+    'photo-1516035069371-29a1b244cc32',
   ],
   Office: [
     'photo-1544816155-12df9643f363',
@@ -56,6 +57,7 @@ const PRODUCT_PHOTOS: Record<string, string[]> = {
     'photo-1586528116311-ad8dd3c8310d',
     'photo-1607082349566-187342175e2f',
     'photo-1616401784845-180882ba9ba8',
+    'photo-1544816155-12df9643f363',
   ],
 };
 
@@ -550,12 +552,13 @@ export class App {
     if (product.category.name === 'Electronics') {
       if (name.includes('keyboard')) photoIndex = 0;
       else if (name.includes('mouse')) photoIndex = 3;
-      else if (name.includes('monitor') || name.includes('webcam')) photoIndex = 2;
+      else if (name.includes('webcam')) photoIndex = 6;
+      else if (name.includes('monitor')) photoIndex = 2;
       else if (name.includes('speaker')) photoIndex = 5;
       else if (name.includes('headset') || name.includes('earbud')) photoIndex = 4;
       else photoIndex = 1;
     } else if (product.category.name === 'Office') {
-      if (name.includes('paper') || name.includes('notebook') || name.includes('file')) photoIndex = 0;
+      if (name.includes('paper') || name.includes('notebook') || name.includes('file') || name.includes('label')) photoIndex = 0;
       else if (name.includes('pen') || name.includes('marker')) photoIndex = 3;
       else photoIndex = 2;
     } else if (product.category.name === 'Furniture') {
@@ -564,13 +567,16 @@ export class App {
       else if (name.includes('cabinet') || name.includes('bookshelf')) photoIndex = 3;
       else photoIndex = 2;
     } else if (product.category.name === 'Supplies') {
-      if (name.includes('box') || name.includes('tape') || name.includes('wrap') || name.includes('label')) photoIndex = 0;
+      if (name.includes('label')) photoIndex = 3;
+      else if (name.includes('box') || name.includes('tape') || name.includes('wrap')) photoIndex = 0;
       else if (name.includes('wipe') || name.includes('sanitizer') || name.includes('glove')) photoIndex = 1;
       else photoIndex = 2;
     }
 
-    const photoId = images[photoIndex % images.length];
-    return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&w=120&h=120&q=75`;
+    const photoId = name.includes('label')
+      ? 'photo-1781899710894-f9ecfea088f3'
+      : images[photoIndex % images.length];
+    return `https://images.unsplash.com/${photoId}?auto=format&fit=crop&crop=entropy&w=120&h=120&q=75`;
   }
 
   protected productImageFailed(productId: string) {
