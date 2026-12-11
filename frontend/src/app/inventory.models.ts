@@ -51,3 +51,10 @@ export interface CategoryPayload {
   name: string;
   description?: string;
 }
+
+export interface Account {
+  id: string;
+  name: string;
+  email: string;
+  createdAt: string;
+}

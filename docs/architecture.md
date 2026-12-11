@@ -19,6 +19,9 @@ flowchart LR
   angular -->|render updated state| browser
   domain -->|one serializable transaction| tx[Product quantity update\nand StockAdjustment insert]
   tx --> postgres
+  browser -->|register or login| auth[NestJS auth module\nscrypt and JWT]
+  auth -->|HttpOnly session cookie| browser
+  browser -->|cookie on later API requests| pipe
 ```
 
 The dev proxy is a local development convenience. In production, a reverse proxy or hosting layer normally routes `/api` to the backend. HTTPS and DNS are deployment concerns; local development uses `localhost` and plain HTTP.
@@ -37,8 +40,16 @@ The dev proxy is a local development convenience. In production, a reverse proxy
 
 All routes are prefixed with `/api`.
 
+Product, category, dashboard, profile, and password routes require the signed-in session cookie. Registration and login are public; successful registration/login sets the HttpOnly cookie.
+
 | Method | Route | Purpose | Typical success |
 | --- | --- | --- | --- |
+| `POST` | `/auth/register` | Create the first or a subsequent account | `201` |
+| `POST` | `/auth/login` | Verify email/password and establish a session | `200` |
+| `GET` | `/auth/me` | Read the signed-in account profile | `200` |
+| `PATCH` | `/auth/profile` | Update account name or email | `200` |
+| `POST` | `/auth/password` | Verify current password and change it | `201` |
+| `POST` | `/auth/logout` | Clear the browser session cookie | `204` |
 | `GET` | `/products` | List products; optional `search` and `categoryId` query filters | `200` |
 | `GET` | `/products/:id` | Read one product | `200` |
 | `POST` | `/products` | Create product | `201` |
@@ -60,6 +71,13 @@ Common failures: `400` invalid input or insufficient stock; `404` missing record
 erDiagram
   CATEGORY ||--o{ PRODUCT : groups
   PRODUCT ||--o{ STOCK_ADJUSTMENT : records
+  USER {
+    string id PK
+    string email UK
+    string name
+    string passwordHash
+    datetime createdAt
+  }
   CATEGORY {
     string id PK
     string name UK

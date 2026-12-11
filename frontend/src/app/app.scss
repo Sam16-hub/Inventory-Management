@@ -165,6 +165,47 @@ h1 { margin: 9px 0 5px; color: #252a2d; font-size: 29px; font-weight: 600; lette
 .adjust-product strong, .adjust-product small { display: block; }
 .adjust-product strong { color: #38433b; font-size: 11px; }
 .adjust-product small { margin-top: 5px; color: #858f87; font: 9px 'DM Mono', monospace; }
+.adjustment-balance { display: flex; align-items: center; justify-content: space-between; margin: 0 0 16px; padding: 12px 14px; background: #18252b; border: 1px solid #2a3a41; border-radius: 4px; }
+.adjustment-balance > div { display: grid; gap: 4px; }
+.adjustment-balance span { color: #8b9da4; font-size: 10px; }
+.adjustment-balance strong { color: #e0e9ec; font: 18px 'DM Mono', monospace; }
+.adjustment-balance > div:last-child strong { color: #65dfa9; }
+.adjustment-balance > div:last-child strong.balance-negative { color: #ff8191; }
+.balance-arrow { color: #5b6d74 !important; font-size: 17px !important; }
+.adjustment-type { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 15px; padding: 4px; background: #0c1519; border: 1px solid #28383f; border-radius: 5px; }
+.adjustment-type button { display: flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px; color: #9aabb1; background: transparent; border: 1px solid transparent; border-radius: 3px; cursor: pointer; font: inherit; font-size: 11px; font-weight: 600; }
+.adjustment-type .active-add { color: #9af0ca; background: #15352b; border-color: #285541; }
+.adjustment-type .active-remove { color: #ff9aa5; background: #3a2027; border-color: #62303a; }
+.field-error { color: #ff8997 !important; }
+.auth-shell { display: grid; min-height: 100vh; place-items: center; padding: 24px; color: #dce6ea; background-color: #0c1318; background-image: linear-gradient(#1a2a302e 1px, transparent 1px), linear-gradient(90deg, #1a2a302e 1px, transparent 1px); background-size: 32px 32px; }
+.auth-card { width: min(100%, 430px); padding: 32px; background: #121b21; border: 1px solid #29373e; border-radius: 6px; box-shadow: 0 24px 80px #0005; }
+.auth-loading { display: flex; align-items: center; gap: 14px; }
+.auth-loading strong { color: #dce6ea; font-size: 13px; }
+.auth-brand { display: inline-flex; align-items: center; gap: 11px; color: #e8eef0; text-decoration: none; font-size: 15px; font-weight: 700; }
+.auth-brand small { display: block; margin-top: 3px; color: #84979f; font: 9px 'DM Mono', monospace; letter-spacing: 1px; }
+.auth-heading { margin: 34px 0 24px; }
+.auth-heading h1 { margin-top: 8px; font-size: 25px; }
+.auth-heading p { margin: 7px 0 0; color: #91a1a7; font-size: 12px; line-height: 1.5; }
+.auth-form { display: grid; gap: 17px; }
+.auth-submit { width: 100%; margin-top: 4px; }
+.auth-switch { margin: 23px 0 0; color: #91a1a7; font-size: 11px; text-align: center; }
+.auth-switch button { padding: 0; color: var(--accent); background: transparent; border: 0; cursor: pointer; font: inherit; font-weight: 700; }
+.auth-switch button:hover { text-decoration: underline; }
+.profile-button { display: inline-flex; align-items: center; gap: 9px; padding: 0; color: #d7e1e4; background: transparent; border: 0; cursor: pointer; font: inherit; }
+.profile-button:hover .avatar { outline: 2px solid #31d6a055; outline-offset: 2px; }
+.profile-label { max-width: 150px; overflow: hidden; color: #bcc9cd; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.account-modal { display: grid; gap: 17px; }
+.account-meta { display: flex; align-items: center; gap: 12px; padding: 12px; background: #18252b; border: 1px solid #2a3a41; border-radius: 4px; }
+.account-meta strong, .account-meta small { display: block; }
+.account-meta strong { color: #e3ecef; font-size: 12px; }
+.account-meta small { margin-top: 4px; color: #8b9da4; font-size: 10px; }
+.account-form { display: grid; gap: 12px; padding-top: 16px; border-top: 1px solid #28363d; }
+.account-form h3 { margin: 0 0 2px; color: #dce6e9; font-size: 12px; }
+.account-form .button { justify-self: start; }
+.account-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 16px; border-top: 1px solid #28363d; }
+.account-footer > span { overflow: hidden; color: #8b9da4; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.button-signout { min-height: 32px; padding: 0 10px; color: #ff9aa5; background: #3a2027; border: 1px solid #62303a; border-radius: 4px; cursor: pointer; font: inherit; font-size: 10px; font-weight: 600; }
+.button-signout:hover:not(:disabled) { background: #4a252d; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
 
 @media (max-width: 980px) {
@@ -229,6 +270,9 @@ h1 { margin: 9px 0 5px; color: #252a2d; font-size: 29px; font-weight: 600; lette
 	.page-heading > .button { margin-left: auto; }
 	.page-heading > .button span { display: inline; }
 	.category-products { max-width: 50px; white-space: normal; text-align: right; }
+	.auth-shell { padding: 14px; }
+	.auth-card { padding: 23px 18px; }
+	.profile-label { display: none; }
 }
 
 :host {

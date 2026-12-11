@@ -46,3 +46,11 @@ model StockAdjustment {
 
   @@index([productId, createdAt])
 }
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique @db.VarChar(254)
+  name         String   @db.VarChar(80)
+  passwordHash String   @db.VarChar(255)
+  createdAt    DateTime @default(now())
+}

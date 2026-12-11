@@ -1,3 +1,19 @@
+@if (authLoading()) {
+  <main class="auth-shell"><section class="auth-card auth-loading"><span class="brand-mark"><svg lucideBoxes [size]="21" aria-hidden="true"></svg></span><strong>Checking your account…</strong></section></main>
+} @else if (!account()) {
+  <main class="auth-shell"><section class="auth-card">
+    <a class="auth-brand" href="#" (click)="$event.preventDefault()"><span class="brand-mark"><svg lucideBoxes [size]="21" aria-hidden="true"></svg></span><span>stockroom<small>INVENTORY</small></span></a>
+    <div class="auth-heading"><span class="eyebrow">INVENTORY WORKSPACE</span><h1>{{ authMode() === 'register' ? 'Create your account' : 'Welcome back' }}</h1><p>{{ authMode() === 'register' ? 'Set up an account to manage your inventory.' : 'Sign in to continue to your inventory.' }}</p></div>
+    @if (authError()) { <div class="alert alert-error" role="alert"><svg lucideTriangleAlert [size]="17" aria-hidden="true"></svg><span>{{ authError() }}</span></div> }
+    <form class="auth-form" [formGroup]="authForm" (ngSubmit)="submitAuth()">
+      @if (authMode() === 'register') { <label class="form-field"><span>Full name</span><input autocomplete="name" formControlName="name" placeholder="Your name"></label> }
+      <label class="form-field"><span>Email address</span><input type="email" autocomplete="email" formControlName="email" placeholder="you@example.com"></label>
+      <label class="form-field"><span>Password</span><input type="password" [autocomplete]="authMode() === 'register' ? 'new-password' : 'current-password'" formControlName="password" placeholder="At least 12 characters"><small>Use at least 12 characters.</small></label>
+      <button class="button button-primary auth-submit" type="submit" [disabled]="authSaving()"><span>{{ authSaving() ? 'Please wait…' : authMode() === 'register' ? 'Create account' : 'Sign in' }}</span></button>
+    </form>
+    <p class="auth-switch">{{ authMode() === 'register' ? 'Already have an account?' : 'New to Stockroom?' }} <button type="button" (click)="setAuthMode(authMode() === 'register' ? 'login' : 'register')">{{ authMode() === 'register' ? 'Sign in' : 'Create account' }}</button></p>
+  </section></main>
+} @else {
 <div class="app-shell">
   <aside class="sidebar">
     <a class="brand" href="#" (click)="$event.preventDefault(); setView('inventory')">
@@ -17,7 +33,7 @@
   </aside>
 
   <main class="main-content">
-    <header class="topbar"><div class="crumb"><span>Workspace</span><span class="crumb-slash">/</span><strong>{{ view() === 'inventory' ? 'Inventory' : view() === 'categories' ? 'Categories' : 'Stock movements' }}</strong></div><div class="topbar-right"><span class="today">{{ now | date:'EEEE, MMMM d' }}</span><span class="avatar">S</span></div></header>
+    <header class="topbar"><div class="crumb"><span>Workspace</span><span class="crumb-slash">/</span><strong>{{ view() === 'inventory' ? 'Inventory' : view() === 'categories' ? 'Categories' : 'Stock movements' }}</strong></div><div class="topbar-right"><span class="today">{{ now | date:'EEEE, MMMM d' }}</span><button class="profile-button" type="button" aria-label="Open account profile" (click)="openProfile()"><span class="avatar">{{ account()?.name?.charAt(0)?.toUpperCase() }}</span><span class="profile-label">{{ account()?.name }}</span></button></div></header>
     <div class="page-wrap">
       @if (errorMessage()) { <div class="alert alert-error" role="alert"><svg lucideTriangleAlert [size]="18" aria-hidden="true"></svg><span>{{ errorMessage() }}</span><button aria-label="Dismiss error" (click)="errorMessage.set('')"><svg lucideX [size]="16" aria-hidden="true"></svg></button></div> }
       @if (successMessage()) { <div class="alert alert-success" role="status"><span class="success-dot"></span><span>{{ successMessage() }}</span><button aria-label="Dismiss message" (click)="successMessage.set('')"><svg lucideX [size]="16" aria-hidden="true"></svg></button></div> }
@@ -69,7 +85,26 @@
       <form [formGroup]="categoryForm" (ngSubmit)="saveCategory()"><div class="form-grid form-grid-single"><label class="form-field"><span>Category name</span><input formControlName="name" placeholder="e.g. Electronics"></label><label class="form-field"><span>Description <em>Optional</em></span><textarea rows="3" formControlName="description" placeholder="What belongs in this category?"></textarea></label></div><footer class="modal-actions"><button type="button" class="button button-outline" (click)="closeModal()">Cancel</button><button type="submit" class="button button-primary" [disabled]="saving()"><svg lucidePlus [size]="16" aria-hidden="true"></svg><span>{{ saving() ? 'Saving…' : editingCategory() ? 'Save changes' : 'Create category' }}</span></button></footer></form>
     }
     @if (modal() === 'adjustment' && selectedProduct(); as selected) {
-      <form [formGroup]="adjustmentForm" (ngSubmit)="saveAdjustment()"><div class="adjust-product"><span class="product-thumb">{{ selected.name.charAt(0).toUpperCase() }}</span><span><strong>{{ selected.name }}</strong><small>{{ selected.sku }} <i>·</i> Current stock {{ selected.stockQuantity }}</small></span></div><div class="form-grid form-grid-single"><label class="form-field"><span>Quantity change</span><input type="number" step="1" formControlName="quantityChange"><small>Use a positive number to receive stock, negative to remove it.</small></label><label class="form-field"><span>Reason</span><input formControlName="reason" placeholder="e.g. Purchase order #1048"></label></div><footer class="modal-actions"><button type="button" class="button button-outline" (click)="closeModal()">Cancel</button><button type="submit" class="button button-primary" [disabled]="saving()"><svg lucideActivity [size]="16" aria-hidden="true"></svg><span>{{ saving() ? 'Recording…' : 'Record adjustment' }}</span></button></footer></form>
+      <form [formGroup]="adjustmentForm" (ngSubmit)="saveAdjustment()">
+        <div class="adjust-product"><span class="product-thumb">{{ selected.name.charAt(0).toUpperCase() }}</span><span><strong>{{ selected.name }}</strong><small>{{ selected.sku }}</small></span></div>
+        <div class="adjustment-balance"><div><span>Current</span><strong>{{ selected.stockQuantity }}</strong></div><span class="balance-arrow">→</span><div><span>After adjustment</span><strong [class.balance-negative]="projectedStock() < 0">{{ projectedStock() }}</strong></div></div>
+        <div class="adjustment-type" role="group" aria-label="Adjustment type"><button type="button" [class.active-add]="adjustmentMode() === 'add'" (click)="adjustmentMode.set('add')"><svg lucideArrowUp [size]="16" aria-hidden="true"></svg> Add stock</button><button type="button" [class.active-remove]="adjustmentMode() === 'remove'" (click)="adjustmentMode.set('remove')"><svg lucideArrowDown [size]="16" aria-hidden="true"></svg> Remove stock</button></div>
+        <div class="form-grid form-grid-single"><label class="form-field"><span>Quantity</span><input type="number" min="1" max="1000000" step="1" formControlName="quantityChange" (input)="adjustmentQuantity.set(+$any($event.target).value || 0)"><small>Enter the number of units to {{ adjustmentMode() === 'add' ? 'add' : 'remove' }}.</small>@if (adjustmentForm.controls.quantityChange.invalid && adjustmentForm.controls.quantityChange.touched) { <small class="field-error">Enter a whole quantity greater than zero.</small> }@if (projectedStock() < 0) { <small class="field-error">You cannot remove more than {{ selected.stockQuantity }} units currently in stock.</small> }</label><label class="form-field"><span>Reason <em>Required</em></span><input formControlName="reason" placeholder="e.g. Purchase order #1048"><small>Required; use at least 3 characters.</small>@if (adjustmentForm.controls.reason.invalid && adjustmentForm.controls.reason.touched) { <small class="field-error">Enter a reason at least 3 characters long.</small> }</label></div>
+        <footer class="modal-actions"><button type="button" class="button button-outline" (click)="closeModal()">Cancel</button><button type="submit" class="button button-primary" [disabled]="saving() || projectedStock() < 0"><svg lucideActivity [size]="16" aria-hidden="true"></svg><span>{{ saving() ? 'Recording…' : 'Record adjustment' }}</span></button></footer>
+      </form>
     }
   </section></div>
+}
+
+@if (profileOpen() && account(); as profile) {
+  <div class="modal-backdrop" (click)="profileOpen.set(false)"><section class="modal account-modal" role="dialog" aria-modal="true" aria-labelledby="account-title" (click)="$event.stopPropagation()">
+    <header class="modal-header"><div><span class="modal-kicker">ACCOUNT SETTINGS</span><h2 id="account-title">Your profile</h2></div><button class="icon-button" aria-label="Close profile" (click)="profileOpen.set(false)"><svg lucideX [size]="18" aria-hidden="true"></svg></button></header>
+    @if (profileError()) { <div class="alert alert-error" role="alert"><svg lucideTriangleAlert [size]="17" aria-hidden="true"></svg><span>{{ profileError() }}</span></div> }
+    @if (profileMessage()) { <div class="alert alert-success" role="status"><span class="success-dot"></span><span>{{ profileMessage() }}</span></div> }
+    <div class="account-meta"><span class="avatar">{{ profile.name.charAt(0).toUpperCase() }}</span><span><strong>{{ profile.name }}</strong><small>Account created {{ profile.createdAt | date:'mediumDate' }}</small></span></div>
+    <form class="account-form" [formGroup]="profileForm" (ngSubmit)="saveProfile()"><h3>Login details</h3><label class="form-field"><span>Name</span><input autocomplete="name" formControlName="name"></label><label class="form-field"><span>Email</span><input type="email" autocomplete="email" formControlName="email"></label><button class="button button-outline" type="submit" [disabled]="profileSaving()">Save account details</button></form>
+    <form class="account-form" [formGroup]="passwordForm" (ngSubmit)="changePassword()"><h3>Change password</h3><label class="form-field"><span>Current password</span><input type="password" autocomplete="current-password" formControlName="currentPassword"></label><label class="form-field"><span>New password</span><input type="password" autocomplete="new-password" formControlName="newPassword"><small>Use at least 12 characters.</small></label><button class="button button-outline" type="submit" [disabled]="profileSaving()">Update password</button></form>
+    <footer class="account-footer"><span>{{ profile.email }}</span><button class="button button-signout" type="button" (click)="logout()" [disabled]="profileSaving()">Sign out</button></footer>
+  </section></div>
+}
 }

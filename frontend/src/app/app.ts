@@ -25,6 +25,8 @@ import {
 } from '@lucide/angular';
 import { Category, DashboardSummary, Product, StockAdjustment } from './inventory.models';
 import { InventoryApiService } from './inventory-api.service';
+import { Account } from './inventory.models';
+import { AuthApiService } from './auth-api.service';
 
 type WorkspaceView = 'inventory' | 'categories' | 'movements';
 type ModalView = 'product' | 'category' | 'adjustment' | null;
@@ -54,7 +56,17 @@ type ModalView = 'product' | 'category' | 'adjustment' | null;
 })
 export class App {
   private readonly api = inject(InventoryApiService);
+  private readonly authApi = inject(AuthApiService);
   protected readonly title = signal('Stockroom');
+  protected readonly account = signal<Account | null>(null);
+  protected readonly authLoading = signal(true);
+  protected readonly authMode = signal<'login' | 'register'>('login');
+  protected readonly authSaving = signal(false);
+  protected readonly authError = signal('');
+  protected readonly profileOpen = signal(false);
+  protected readonly profileSaving = signal(false);
+  protected readonly profileMessage = signal('');
+  protected readonly profileError = signal('');
 
   protected readonly products = signal<Product[]>([]);
   protected readonly categories = signal<Category[]>([]);
@@ -72,6 +84,37 @@ export class App {
   protected readonly errorMessage = signal('');
   protected readonly successMessage = signal('');
   protected readonly now = new Date();
+
+  protected readonly authForm = new FormGroup({
+    name: new FormControl('', { nonNullable: true }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email, Validators.maxLength(254)],
+    }),
+    password: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)],
+    }),
+  });
+
+  protected readonly profileForm = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2), Validators.maxLength(80)],
+    }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email, Validators.maxLength(254)],
+    }),
+  });
+
+  protected readonly passwordForm = new FormGroup({
+    currentPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    newPassword: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)],
+    }),
+  });
 
   protected readonly productForm = new FormGroup({
     sku: new FormControl('', {
@@ -109,12 +152,20 @@ export class App {
   protected readonly adjustmentForm = new FormGroup({
     quantityChange: new FormControl(1, {
       nonNullable: true,
-      validators: [Validators.required, Validators.min(-1000000), Validators.max(1000000)],
+      validators: [Validators.required, Validators.min(1), Validators.max(1000000)],
     }),
     reason: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.minLength(3), Validators.maxLength(240)],
     }),
+  });
+  protected readonly adjustmentMode = signal<'add' | 'remove'>('add');
+  protected readonly adjustmentQuantity = signal(1);
+  protected readonly projectedStock = computed(() => {
+    const product = this.selectedProduct();
+    if (!product) return 0;
+    const amount = this.adjustmentQuantity();
+    return product.stockQuantity + (this.adjustmentMode() === 'add' ? amount : -amount);
   });
 
   protected readonly filteredProducts = computed(() => {
@@ -138,7 +189,121 @@ export class App {
   });
 
   constructor() {
-    void this.refresh();
+    void this.initializeSession();
+  }
+
+  protected async initializeSession() {
+    try {
+      const account = await this.authApi.getProfile();
+      this.account.set(account);
+      this.profileForm.reset({ name: account.name, email: account.email });
+      await this.refresh();
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse && error.status === 401)) {
+        this.setAuthError(error);
+      }
+    } finally {
+      this.authLoading.set(false);
+    }
+  }
+
+  protected setAuthMode(mode: 'login' | 'register') {
+    this.authMode.set(mode);
+    const name = this.authForm.controls.name;
+    if (mode === 'register') {
+      name.setValidators([Validators.required, Validators.minLength(2), Validators.maxLength(80)]);
+    } else {
+      name.clearValidators();
+    }
+    name.updateValueAndValidity();
+    this.authError.set('');
+  }
+
+  protected async submitAuth() {
+    if (this.authForm.invalid) {
+      this.authForm.markAllAsTouched();
+      return;
+    }
+    const value = this.authForm.getRawValue();
+    this.authSaving.set(true);
+    this.authError.set('');
+    try {
+      const account = this.authMode() === 'register'
+        ? await this.authApi.register(value.name.trim(), value.email.trim(), value.password)
+        : await this.authApi.login(value.email.trim(), value.password);
+      this.account.set(account);
+      this.profileForm.reset({ name: account.name, email: account.email });
+      this.authForm.reset({ name: '', email: '', password: '' });
+      await this.refresh();
+    } catch (error) {
+      this.setAuthError(error);
+    } finally {
+      this.authSaving.set(false);
+    }
+  }
+
+  protected openProfile() {
+    const account = this.account();
+    if (!account) return;
+    this.profileForm.reset({ name: account.name, email: account.email });
+    this.passwordForm.reset({ currentPassword: '', newPassword: '' });
+    this.profileMessage.set('');
+    this.profileError.set('');
+    this.profileOpen.set(true);
+  }
+
+  protected async saveProfile() {
+    if (this.profileForm.invalid) {
+      this.profileForm.markAllAsTouched();
+      return;
+    }
+    const value = this.profileForm.getRawValue();
+    this.profileSaving.set(true);
+    this.profileError.set('');
+    try {
+      const account = await this.authApi.updateProfile(value.name.trim(), value.email.trim());
+      this.account.set(account);
+      this.profileMessage.set('Account details updated');
+    } catch (error) {
+      this.profileError.set(this.errorText(error));
+    } finally {
+      this.profileSaving.set(false);
+    }
+  }
+
+  protected async changePassword() {
+    if (this.passwordForm.invalid) {
+      this.passwordForm.markAllAsTouched();
+      return;
+    }
+    const value = this.passwordForm.getRawValue();
+    this.profileSaving.set(true);
+    this.profileError.set('');
+    try {
+      const result = await this.authApi.changePassword(value.currentPassword, value.newPassword);
+      this.passwordForm.reset({ currentPassword: '', newPassword: '' });
+      this.profileMessage.set(result.message);
+    } catch (error) {
+      this.profileError.set(this.errorText(error));
+    } finally {
+      this.profileSaving.set(false);
+    }
+  }
+
+  protected async logout() {
+    this.profileSaving.set(true);
+    try {
+      await this.authApi.logout();
+    } finally {
+      this.setAuthMode('login');
+      this.authForm.reset({ name: '', email: '', password: '' });
+      this.profileOpen.set(false);
+      this.account.set(null);
+      this.products.set([]);
+      this.categories.set([]);
+      this.summary.set(null);
+      this.profileSaving.set(false);
+    }
   }
 
   protected async refresh() {
@@ -154,6 +319,13 @@ export class App {
       this.categories.set(categories);
       this.summary.set(summary);
     } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 401) {
+        this.account.set(null);
+        this.products.set([]);
+        this.categories.set([]);
+        this.summary.set(null);
+        return;
+      }
       this.showError(error);
     } finally {
       this.loading.set(false);
@@ -200,6 +372,8 @@ export class App {
   protected openAdjustment(product: Product) {
     this.selectedProduct.set(product);
     this.adjustmentForm.reset({ quantityChange: 1, reason: '' });
+    this.adjustmentMode.set('add');
+    this.adjustmentQuantity.set(1);
     this.clearMessages();
     this.modal.set('adjustment');
   }
@@ -267,7 +441,11 @@ export class App {
   }
 
   protected async saveAdjustment() {
-    if (this.adjustmentForm.invalid || !this.selectedProduct()) {
+    if (
+      this.adjustmentForm.invalid ||
+      !this.selectedProduct() ||
+      this.projectedStock() < 0
+    ) {
       this.adjustmentForm.markAllAsTouched();
       return;
     }
@@ -275,14 +453,19 @@ export class App {
     const product = this.selectedProduct()!;
     this.saving.set(true);
     try {
-      await this.api.adjustStock(
+      const result = await this.api.adjustStock(
         product.id,
-        Number(value.quantityChange),
+        Number(value.quantityChange) * (this.adjustmentMode() === 'add' ? 1 : -1),
         value.reason.trim(),
+      );
+      this.products.update((products) =>
+        products.map((current) =>
+          current.id === result.product.id ? result.product : current,
+        ),
       );
       this.closeModal();
       this.showSuccess('Stock adjustment recorded');
-      await this.refresh();
+      void this.refresh();
     } catch (error) {
       this.showError(error);
     } finally {
@@ -341,17 +524,23 @@ export class App {
   }
 
   private showError(error: unknown) {
+    this.errorMessage.set(this.errorText(error));
+    this.successMessage.set('');
+  }
+
+  private setAuthError(error: unknown) {
+    this.authError.set(this.errorText(error));
+  }
+
+  private errorText(error: unknown) {
     const response = error instanceof HttpErrorResponse ? error.error : null;
     const message = response?.message;
-    this.errorMessage.set(
-      Array.isArray(message)
-        ? message.join('. ')
-        : typeof message === 'string'
-          ? message
-          : error instanceof Error
-            ? error.message
-            : 'The request could not be completed. Check the API connection and try again.',
-    );
-    this.successMessage.set('');
+    return Array.isArray(message)
+      ? message.join('. ')
+      : typeof message === 'string'
+        ? message
+        : error instanceof Error
+          ? error.message
+          : 'The request could not be completed. Please try again.';
   }
 }
