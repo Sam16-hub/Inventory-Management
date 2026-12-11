@@ -371,3 +371,43 @@ h1 { color: #f0f5f6; }
 .adjust-product { background: #18252b; border-color: #2a3a41; }
 .adjust-product strong { color: #e0e9ec; }
 .adjust-product small { color: #8b9da4; }
+
+.main-content { animation: grid-drift 72s linear infinite; }
+.sidebar-note, .profile-button, .nav-link { transition: background-color .18s ease, color .18s ease, transform .18s ease; }
+.nav-link:hover { transform: translateX(2px); }
+.button { transition: background .16s ease, border-color .16s ease, color .16s ease, transform .16s ease; }
+.button:active:not(:disabled) { transform: translateY(1px); }
+.metric { transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease; animation: panel-enter .42s ease-out both; }
+.metric:nth-child(2) { animation-delay: 50ms; }
+.metric:nth-child(3) { animation-delay: 100ms; }
+.metric:nth-child(4) { animation-delay: 150ms; }
+.metric:hover { transform: translateY(-2px); border-color: #3a555e; box-shadow: 0 8px 24px #0002; }
+.page-heading, .inventory-panel, .category-panel, .movement-panel { animation: panel-enter .42s ease-out both; }
+.inventory-panel, .category-panel, .movement-panel { animation-delay: 70ms; }
+.auth-card { animation: panel-enter .45s ease-out both; }
+.product-table tbody tr:nth-child(-n+8), .category-row:nth-child(-n+6), .movement-row:nth-child(-n+8) { animation: row-enter .3s ease-out both; }
+.product-table tbody tr:nth-child(2), .category-row:nth-child(2), .movement-row:nth-child(2) { animation-delay: 35ms; }
+.product-table tbody tr:nth-child(3), .category-row:nth-child(3), .movement-row:nth-child(3) { animation-delay: 70ms; }
+.product-table tbody tr:nth-child(4), .category-row:nth-child(4), .movement-row:nth-child(4) { animation-delay: 105ms; }
+.product-table tbody tr:nth-child(5), .category-row:nth-child(5), .movement-row:nth-child(5) { animation-delay: 140ms; }
+.product-table tbody tr:nth-child(6), .category-row:nth-child(6), .movement-row:nth-child(6) { animation-delay: 175ms; }
+@keyframes panel-enter {
+	from { opacity: 0; transform: translateY(9px); }
+	to { opacity: 1; transform: translateY(0); }
+}
+@keyframes row-enter {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes grid-drift {
+	to { background-position: 32px 32px, 32px 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+	*, *::before, *::after {
+		animation-duration: .01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: .01ms !important;
+	}
+	.main-content { animation: none; }
+	.metric:hover, .nav-link:hover, .button:active:not(:disabled) { transform: none; }
+}
