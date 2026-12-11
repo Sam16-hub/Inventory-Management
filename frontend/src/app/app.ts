@@ -93,7 +93,7 @@ export class App {
     }),
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)],
+      validators: [Validators.required, Validators.minLength(7), Validators.maxLength(128)],
     }),
   });
 
@@ -112,7 +112,7 @@ export class App {
     currentPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     newPassword: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(12), Validators.maxLength(128)],
+      validators: [Validators.required, Validators.minLength(7), Validators.maxLength(128)],
     }),
   });
 

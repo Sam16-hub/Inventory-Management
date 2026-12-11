@@ -46,7 +46,7 @@ To recreate a local schema without recording a migration during early experiment
 
 ## Accounts and Login
 
-On first launch, select **Create account** and register with your name, email, and a password of at least 12 characters. After registration, the inventory APIs require a valid session. Use the profile button in the header to update your name/email, change your password, or sign out.
+On first launch, select **Create account** and register with your name, email, and a password of at least 7 characters. After registration, the inventory APIs require a valid session. Use the profile button in the header to update your name/email, change your password, or sign out.
 
 Passwords are stored as salted scrypt hashes. The API keeps the signed session token in an HttpOnly, SameSite cookie (Secure in production); it is not exposed to browser JavaScript. Set a long, unique `JWT_SECRET` in `backend/.env` before deployment. The checked-in `.env.example` value is only a placeholder.
 
